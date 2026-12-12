@@ -72,8 +72,8 @@
       action: SEG[seg].acts[Math.floor(r() * 4)], order: order };
   });
   allocate(TOTAL_STUDENTS, P.map(function (p) { return p.raw; })).forEach(function (n, i) { P[i].students = n; });
-  P.sort(function (a, b) { return KEYS.indexOf(a.seg) - KEYS.indexOf(b.seg) || b.students - a.students; });
-  P.forEach(function (p, i) { p.rank = i + 1; });
+  P.forEach(function (p, i) { p.rank = i + 1; }); // table order follows the university's public list
+  P.slice().sort(function (a, b) { return b.quality - a.quality || b.students - a.students; }).forEach(function (p, i) { p.qrank = i + 1; });
   var BY_CODE = {}; P.forEach(function (p) { BY_CODE[p.code] = p; });
   var link = function (p) { return '#/programme/' + encodeURIComponent(p.code); };
 
@@ -273,7 +273,7 @@
 
     $('#view').innerHTML = '<a class="back" href="#/programmes">← หลักสูตรทั้งหมด</a>'
       + '<div class="ddhead"><div><h2>' + esc(p.name) + '</h2><p class="muted">' + esc(p.degree) + ' · ' + esc(p.faculty) + '</p></div><div>' + segChip(p.seg) + '</div></div>'
-      + '<div class="kpis"><div class="kpi hero"><div class="l">ดัชนีคุณภาพ</div><div class="v">' + p.quality + '<small> / 100</small></div><div class="s">เกณฑ์ผ่าน ' + Q_SPLIT + ' · อันดับ ' + p.rank + ' จาก ' + P.length + '</div></div>'
+      + '<div class="kpis"><div class="kpi hero"><div class="l">ดัชนีคุณภาพ</div><div class="v">' + p.quality + '<small> / 100</small></div><div class="s">เกณฑ์ผ่าน ' + Q_SPLIT + ' · อันดับ ' + p.qrank + ' จาก ' + P.length + '</div></div>'
       + '<div class="kpi"><div class="l">ผู้เรียน</div><div class="v">' + fmt(p.students) + '<small> คน</small></div><div class="s">ทุกชั้นปี ปีการศึกษา ' + YEAR + '</div></div>'
       + '<div class="kpi"><div class="l">เติบโต 3 ปี</div><div class="v ' + gClass(p.growth) + '">' + sign(p.growth) + '</div><div class="s">เกณฑ์ ' + G_SPLIT + '%</div></div>'
       + '<div class="kpi"><div class="l">อัตราการคงอยู่</div><div class="v">' + p.retention + '%</div><div class="s">ชั้นปีที่ 1 ขึ้นปีที่ 2</div></div>'
