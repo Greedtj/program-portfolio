@@ -58,18 +58,18 @@
   var TOTAL_STUDENTS = sum(REGIONS.map(function (r) { return r.total; })) + D.foreign;
 
   /* ---------- programmes ---------- */
-  var P = D.programmes.map(function (p) {
+  var P = D.programmes.map(function (p, order) {
     var r = rng(p[0]);
-    var quality = Math.round(52 + (r() + r() + r()) / 3 * 46);
-    var growth = clamp(Math.round(-34 + (r() + r()) / 2 * 80 + (quality - 76) * 0.2 + (r() < 0.12 ? 16 : 0)), -28, 48);
+    var quality = Math.round(58 + (r() + r() + r()) / 3 * 42);
+    var growth = clamp(Math.round(-38 + (r() + r()) / 2 * 80 + (quality - 76) * 0.2 + (r() < 0.12 ? 16 : 0)), -28, 48);
     var seg = growth >= G_SPLIT ? (quality >= Q_SPLIT ? 'lead' : 'grow') : (quality >= Q_SPLIT ? 'sustain' : 'transform');
-    var hasGrads = r() >= 0.1;
-    return { code: p[0], name: p[1], degree: p[2], fac: p[3], faculty: D.faculties[p[3]], est: p[4], quality: quality, growth: growth, seg: seg,
+    var hasGrads = p[4].indexOf('หลักสูตรใหม่') !== 0;
+    return { code: p[0], name: p[1], degree: p[2], fac: String(p[3]), faculty: D.faculties[p[3]], edition: p[4], full: p[5], quality: quality, growth: growth, seg: seg,
       raw: 150 + Math.pow(r(), 2.1) * 900,
       retention: clamp(Math.round(58 + quality * 0.38 + r() * 6), 62, 98),
       emp: hasGrads ? clamp(Math.round(48 + quality * 0.5 + r() * 8), 55, 99) : null,
       sat: clamp(2.6 + quality / 50 + r() * 0.3, 3.2, 4.8),
-      action: SEG[seg].acts[Math.floor(r() * 4)] };
+      action: SEG[seg].acts[Math.floor(r() * 4)], order: order };
   });
   allocate(TOTAL_STUDENTS, P.map(function (p) { return p.raw; })).forEach(function (n, i) { P[i].students = n; });
   P.sort(function (a, b) { return KEYS.indexOf(a.seg) - KEYS.indexOf(b.seg) || b.students - a.students; });
@@ -89,8 +89,8 @@
 
   var state = { fac: '', seg: 'all', page: 1, q: '', dfac: '', region: 'north', prov: 'Phayao' };
   var facOptions = function (sel) {
-    return '<option value="">ทุกคณะ</option>' + Object.keys(D.faculties).map(function (k) {
-      return '<option value="' + k + '"' + (k === sel ? ' selected' : '') + '>' + esc(D.faculties[k]) + '</option>';
+    return '<option value="">ทุกคณะ</option>' + D.faculties.map(function (name, i) {
+      return '<option value="' + i + '"' + (String(i) === sel ? ' selected' : '') + '>' + esc(name) + '</option>';
     }).join('');
   };
   var track = function (pct, color) { return '<div class="track"><i style="width:' + clamp(pct, 0, 100).toFixed(1) + '%' + (color ? ';background:' + color : '') + '"></i></div>'; };
@@ -205,13 +205,13 @@
   function programmes() {
     $('#top-tools').innerHTML = '';
     $('#view').innerHTML = '<div class="pagehead"><div><h2>Program Deep Dive</h2><p>เลือกหลักสูตรเพื่อดูรายละเอียด · ' + P.length + ' หลักสูตรระดับปริญญาตรี</p></div></div>'
-      + '<section class="card"><div class="card-h"><input id="p-q" class="field search" type="search" placeholder="ค้นหาชื่อหลักสูตร" aria-label="ค้นหาชื่อหลักสูตร" value="' + esc(state.q) + '"><select id="p-fac" class="field" aria-label="คณะ">' + facOptions(state.dfac) + '</select></div><div id="plist"></div></section>';
+      + '<section class="card"><div class="card-h"><input id="p-q" class="field search" type="search" placeholder="ค้นหาชื่อหลักสูตรหรือคณะ" aria-label="ค้นหาชื่อหลักสูตรหรือคณะ" value="' + esc(state.q) + '"><select id="p-fac" class="field" aria-label="คณะ">' + facOptions(state.dfac) + '</select></div><div id="plist"></div></section>';
     plist();
   }
   function plist() {
     var q = state.q.trim().toLowerCase();
-    var rows = P.filter(function (p) { return (!state.dfac || p.fac === state.dfac) && (!q || (p.name + ' ' + p.degree + ' ' + p.code).toLowerCase().indexOf(q) >= 0); })
-      .sort(function (a, b) { return a.fac.localeCompare(b.fac) || a.name.localeCompare(b.name, 'th'); });
+    var rows = P.filter(function (p) { return (!state.dfac || p.fac === state.dfac) && (!q || (p.full + ' ' + p.faculty).toLowerCase().indexOf(q) >= 0); })
+      .sort(function (a, b) { return a.order - b.order; });
     $('#plist').innerHTML = rows.length ? '<div class="tablewrap"><table style="min-width:760px"><thead><tr><th>หลักสูตร</th><th>คณะ</th><th>กลุ่ม</th><th class="r">ผู้เรียน</th><th class="r">เติบโต 3 ปี</th><th>ดัชนีคุณภาพ</th></tr></thead><tbody>'
       + rows.map(function (p) {
         return '<tr class="link" data-go="' + link(p) + '"><td><a class="pn" href="' + link(p) + '">' + esc(p.name) + '</a><div class="sub">' + esc(p.degree) + '</div></td><td class="small">' + esc(p.faculty) + '</td><td>' + segChip(p.seg) + '</td><td class="r num">' + fmt(p.students) + '</td><td class="r num ' + gClass(p.growth) + '" style="font-weight:600">' + sign(p.growth) + '</td><td><div class="qbar">' + track(p.quality, SEG[p.seg].dot) + '<b class="num">' + p.quality + '</b></div></td></tr>';
@@ -279,7 +279,7 @@
       + '<div class="kpi"><div class="l">อัตราการคงอยู่</div><div class="v">' + p.retention + '%</div><div class="s">ชั้นปีที่ 1 ขึ้นปีที่ 2</div></div>'
       + '<div class="kpi"><div class="l">ความพึงพอใจผู้เรียน</div><div class="v">' + p.sat.toFixed(2) + '<small> / 5</small></div><div class="s">แบบประเมินปลายภาค</div></div></div>'
       + '<div class="advice" style="' + segVars(p.seg) + '"><div class="k">' + s.en + ' · ' + s.th + ' — ' + s.desc + '</div><div class="t">ข้อเสนอการจัดการ: ' + esc(p.action) + '</div></div>'
-      + '<section class="card"><div class="card-h"><h3>ข้อมูลทั่วไป</h3></div><div class="card-b"><dl class="facts"><div><dt>ชื่อหลักสูตร</dt><dd>หลักสูตร' + esc(p.degree + (p.degree === p.name ? '' : ' สาขาวิชา' + p.name)) + '</dd></div><div><dt>คณะ</dt><dd>' + esc(p.faculty) + '</dd></div><div><dt>รหัสหลักสูตร</dt><dd class="num">' + esc(p.code) + '</dd></div><div><dt>หลักสูตรปรับปรุง</dt><dd>พ.ศ. ' + p.est + '</dd></div><div><dt>ระดับ</dt><dd>ปริญญาตรี</dd></div></dl></div></section>'
+      + '<section class="card"><div class="card-h"><h3>ข้อมูลทั่วไป</h3></div><div class="card-b"><dl class="facts"><div><dt>ชื่อหลักสูตร</dt><dd>' + esc(p.full) + '</dd></div><div><dt>คณะ</dt><dd>' + esc(p.faculty) + '</dd></div><div><dt>ฉบับ</dt><dd>' + esc(p.edition) + '</dd></div><div><dt>ระดับ</dt><dd>ปริญญาตรี</dd></div></dl></div></section>'
       + '<div class="row"><section class="card grow3"><div class="card-h"><h3>การรับเข้า · 5 ปี</h3><div class="legend"><span><i style="background:#D4CEFF"></i>แผนรับ</span><span><i style="background:#6149FE"></i>ผู้สมัคร</span><span><i style="background:#FD78D8"></i>รายงานตัว</span></div></div><div class="card-b">'
       + barsSvg(years, [{ n: 'แผนรับ', c: '#D4CEFF', v: years.map(function () { return plan; }) }, { n: 'ผู้สมัคร', c: '#6149FE', v: applicants }, { n: 'รายงานตัว', c: '#FD78D8', v: enrolled }]) + '</div></section>'
       + '<section class="card grow2"><div class="card-h"><h3>การรับสมัครตามรอบ · ปี ' + YEAR + '</h3></div><div class="tablewrap"><table><thead><tr><th>รอบ</th><th class="r">ผู้สมัคร</th><th class="r">รายงานตัว</th></tr></thead><tbody>'
@@ -311,7 +311,6 @@
     var steps = [['ผู้สมัคร', 38420], ['ผ่านการคัดเลือก', 14960], ['ยืนยันสิทธิ์', 8730], ['รายงานตัว', 6512], ['คงอยู่ขึ้นปีที่ 2', 5794], ['สำเร็จการศึกษา', 4986], ['มีงานทำใน 1 ปี', 4338]];
     var top = Object.keys(PROV).map(function (k) { return PROV[k]; }).sort(function (a, b) { return b.n - a.n; })[0];
     $('#view').innerHTML = '<div class="pagehead"><div><h2>Student Journey</h2><p>เส้นทางของผู้เรียน ตั้งแต่ภูมิลำเนา การรับเข้า จนถึงการมีงานทำ · ปีการศึกษา ' + YEAR + '</p></div></div>'
-      + '<div class="banner"><span class="q q1">ให้โอกาสทางการศึกษา</span><svg width="44" height="34" viewBox="0 0 44 34" fill="none" aria-hidden="true"><path d="M4 3l14 14L4 31M22 3l14 14-14 14" stroke="#6149FE" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="q q2">เติบโตเป็นบัณฑิตคุณภาพ</span></div>'
       + '<div class="kpis"><div class="kpi hero"><div class="l">นิสิตปัจจุบัน</div><div class="v">' + fmt(TOTAL_STUDENTS) + '<small> คน</small></div><div class="s">จาก 77 จังหวัด และต่างชาติ</div></div>'
       + '<div class="kpi"><div class="l">มาจากภาคเหนือ</div><div class="v">' + (REGION.north.total / TOTAL_STUDENTS * 100).toFixed(1) + '%</div><div class="s">' + fmt(REGION.north.total) + ' คน</div></div>'
       + '<div class="kpi"><div class="l">จังหวัดที่มีนิสิตมากที่สุด</div><div class="v">' + esc(top.th) + '</div><div class="s">' + fmt(top.n) + ' คน</div></div>'
