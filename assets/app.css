@@ -78,7 +78,9 @@ button,select,input{font-family:inherit}
 
 /* segments */
 .segs{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px}
-.seg{border-radius:18px;background:#fff;border:1px solid var(--line);padding:16px;display:flex;flex-direction:column;gap:10px;box-shadow:0 1px 2px rgba(0,0,0,.05);border-left:5px solid var(--c)}
+.seg{border-radius:18px;background:#fff;border:1px solid var(--line);padding:16px;display:flex;flex-direction:column;gap:10px;box-shadow:0 1px 2px rgba(0,0,0,.05)}
+.seg-top>div{position:relative;padding-left:14px}
+.seg-top>div::before{content:"";position:absolute;left:0;top:2px;bottom:2px;width:5px;border-radius:99px;background:var(--c)}
 .seg-en{font-size:20px;font-weight:700;letter-spacing:.02em;color:var(--c);line-height:1.1}
 .seg-th{font-size:15px;font-weight:700}
 .seg-top{display:flex;align-items:flex-start;justify-content:space-between;gap:8px}
