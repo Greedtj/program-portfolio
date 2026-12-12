@@ -162,6 +162,8 @@ tr.link:hover a.pn{color:var(--violet-d);text-decoration:underline}
 .barrow{display:grid;grid-template-columns:minmax(90px,150px) 1fr auto;align-items:center;gap:10px;font-size:12px}
 .barrow .track{height:10px}
 .barrow b{min-width:52px;text-align:right}
+.barrow.c5{grid-template-columns:minmax(120px,190px) 1fr auto}.barrow.c5 .track{height:14px}
+.stat .track{margin-top:6px}
 .statgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px}
 .stat{background:var(--soft);border-radius:10px;padding:10px 12px}
 .stat .l{font-size:11px;color:var(--muted)}.stat .v{font-size:18px;font-weight:700;font-variant-numeric:tabular-nums}

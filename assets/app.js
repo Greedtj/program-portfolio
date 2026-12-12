@@ -24,6 +24,12 @@
     return out;
   }
 
+  /* University-wide figures supplied by the university (graduates of academic year 2568; intake 2569). */
+  var U = { newStudents: 6974, employment: 71.66, salary: 18891.84,
+    time: [['ก่อนจบ', 41.30], ['1–2 เดือน', 25.20], ['3–6 เดือน', 28.75], ['7–9 เดือน', 2.41], ['10–12 เดือน', 0.98], ['มากกว่า 1 ปี', 1.35]],
+    c5: [['Character', 'คุณลักษณะและจริยธรรม', 4.53, 0.65, '#7C4DDB'], ['Collaboration', 'การทำงานร่วมกัน', 4.46, 0.63, '#2FB58E'], ['Critical Thinking', 'การคิดอย่างมีวิจารณญาณ', 4.29, 0.65, '#3F7FE8'], ['Communication', 'การสื่อสาร', 4.09, 0.72, '#F0519B'], ['Creativity', 'ความคิดสร้างสรรค์', 4.01, 0.74, '#F59A2E']],
+    scores: [['สมรรถนะที่บัณฑิตแสดงออก', 4.37, '#7C4DDB'], ['สมรรถนะที่ผู้ใช้บัณฑิตต้องการ', 4.41, '#3F7FE8'], ['ความพร้อมในการทำงานและการเป็น Community change agent', 4.28, '#2FB58E']] };
+
   var SEG = {
     lead: { en: 'LEAD', th: 'ก้าวนำ', desc: 'ผลักดันสู่การเป็นหลักสูตรชั้นนำ', dot: '#2F8F5B', ink: '#1F6B43', soft: '#EEF8F2', chip: '#D5EEDF',
       rule: 'เติบโต ≥ ' + G_SPLIT + '% · คุณภาพ ≥ ' + Q_SPLIT, acts: ['เพิ่มที่นั่งรับเข้า', 'ขยายความร่วมมือต่างประเทศ', 'ผลักดันสู่การรับรองมาตรฐานสากล', 'เปิดหลักสูตรสองปริญญา'] },
@@ -67,11 +73,12 @@
     return { code: p[0], name: p[1], degree: p[2], fac: String(p[3]), faculty: D.faculties[p[3]], edition: p[4], full: p[5], quality: quality, growth: growth, seg: seg,
       raw: 150 + Math.pow(r(), 2.1) * 900,
       retention: clamp(Math.round(58 + quality * 0.38 + r() * 6), 62, 98),
-      emp: hasGrads ? clamp(Math.round(48 + quality * 0.5 + r() * 8), 55, 99) : null,
+      emp: hasGrads ? clamp(Math.round(26.5 + quality * 0.5 + r() * 12), 40, 97) : null,
       sat: clamp(2.6 + quality / 50 + r() * 0.3, 3.2, 4.8),
       action: SEG[seg].acts[Math.floor(r() * 4)], order: order };
   });
   allocate(TOTAL_STUDENTS, P.map(function (p) { return p.raw; })).forEach(function (n, i) { P[i].students = n; });
+  allocate(U.newStudents, P.map(function (p) { return p.students * (1 + p.growth / 300); })).forEach(function (n, i) { P[i].intake = n; });
   P.forEach(function (p, i) { p.rank = i + 1; }); // table order follows the university's public list
   P.slice().sort(function (a, b) { return b.quality - a.quality || b.students - a.students; }).forEach(function (p, i) { p.qrank = i + 1; });
   var BY_CODE = {}; P.forEach(function (p) { BY_CODE[p.code] = p; });
@@ -113,9 +120,9 @@
     $('#top-tools').innerHTML = '<label for="f-fac">คณะ</label><select id="f-fac" class="field">' + facOptions(state.fac) + '</select>';
     var kpis = '<div class="kpis">'
       + '<div class="kpi hero"><div class="l">ดัชนีคุณภาพเฉลี่ย</div><div class="v">' + avg(list.map(function (p) { return p.quality; })).toFixed(1) + '<small> / 100</small></div><div class="s">เกณฑ์ผ่าน ' + Q_SPLIT + ' · ต่ำกว่าเกณฑ์ ' + list.filter(function (p) { return p.quality < Q_SPLIT; }).length + ' หลักสูตร</div></div>'
-      + '<div class="kpi"><div class="l">ผู้เรียนรวม</div><div class="v">' + fmt(total) + '<small> คน</small></div><div class="s">ทุกชั้นปี ' + list.length + ' หลักสูตร</div></div>'
+      + '<div class="kpi"><div class="l">ผู้เรียนรวม</div><div class="v">' + fmt(total) + '<small> คน</small></div><div class="s">' + (state.fac ? 'ทุกชั้นปี ' + list.length + ' หลักสูตร' : 'นิสิตใหม่ ' + fmt(U.newStudents) + ' คน สูงที่สุดในรอบ 7 ปี') + '</div></div>'
       + '<div class="kpi"><div class="l">อัตราการคงอยู่</div><div class="v">' + avg(list.map(function (p) { return p.retention; })).toFixed(1) + '%</div><div class="s">เฉลี่ยทุกหลักสูตร</div></div>'
-      + '<div class="kpi"><div class="l">ภาวะการมีงานทำ</div><div class="v">' + (emps.length ? avg(emps.map(function (p) { return p.emp; })).toFixed(1) + '%' : '–') + '</div><div class="s">ภายใน 1 ปี · ' + emps.length + ' หลักสูตรที่มีผู้จบ</div></div>'
+      + '<div class="kpi"><div class="l">ภาวะการมีงานทำ</div><div class="v">' + (!state.fac ? U.employment.toFixed(2) + '%' : emps.length ? avg(emps.map(function (p) { return p.emp; })).toFixed(1) + '%' : '–') + '</div><div class="s">ภายใน 1 ปี · ' + emps.length + ' หลักสูตรที่มีผู้จบ</div></div>'
       + '<div class="kpi"><div class="l">ความพึงพอใจผู้เรียน</div><div class="v">' + avg(list.map(function (p) { return p.sat; })).toFixed(2) + '<small> / 5</small></div><div class="s">แบบประเมินปลายภาค</div></div></div>';
 
     var cards = '<div class="segs">' + segs.map(function (s) {
@@ -247,7 +254,7 @@
     if (!p) { location.hash = '#/programmes'; return; }
     var r = rng('detail' + p.code), s = SEG[p.seg], years = [YEAR - 4, YEAR - 3, YEAR - 2, YEAR - 1, YEAR];
     $('#top-tools').innerHTML = '';
-    var e69 = Math.max(12, Math.round(p.students / 3.7)), rate = Math.pow(1 + p.growth / 100, 1 / 3);
+    var e69 = p.intake, rate = Math.pow(1 + p.growth / 100, 1 / 3);
     var enrolled = years.map(function (_, i) { return Math.max(8, Math.round(e69 / Math.pow(rate, 4 - i) * (0.95 + r() * 0.1))); });
     var plan = Math.ceil(e69 / clamp(0.55 + p.quality / 200 + p.growth / 150, 0.45, 1) / 5) * 5;
     var ratio = clamp(1.5 + p.growth / 18 + r() * 0.8, 1.1, 5.2);
@@ -267,7 +274,7 @@
     if (p.emp === null) outcomes = '<p class="muted small">หลักสูตรเปิดใหม่ ยังไม่มีผู้สำเร็จการศึกษา จึงยังไม่มีข้อมูลภาวะการมีงานทำ</p>';
     else {
       var trend = years.map(function (_, i) { return clamp(p.emp - (4 - i) * Math.round(p.growth / 14) + Math.round((r() - 0.5) * 5), 45, 99); }); trend[4] = p.emp;
-      outcomes = '<div class="row"><div class="grow1"><div class="statgrid">' + stat('มีงานทำภายใน 1 ปี', p.emp + '%') + stat('เงินเดือนเฉลี่ย', fmt(15500 + p.quality * 120 + r() * 6000) + ' บ.') + stat('ทำงานตรงสาขา', clamp(Math.round(p.emp - 14 + r() * 12), 35, 97) + '%') + stat('ศึกษาต่อ', Math.round(3 + r() * 14) + '%') + '</div></div>'
+      outcomes = '<div class="row"><div class="grow1"><div class="statgrid">' + stat('มีงานทำภายใน 1 ปี', p.emp + '%') + stat('เงินเดือนเฉลี่ย', fmt(12800 + p.quality * 60 + r() * 2600) + ' บ.') + stat('ทำงานตรงสาขา', clamp(Math.round(p.emp - 14 + r() * 12), 35, 97) + '%') + stat('ศึกษาต่อ', Math.round(3 + r() * 14) + '%') + '</div></div>'
         + '<div class="grow1"><div class="small muted" style="margin-bottom:4px">อัตราการมีงานทำของบัณฑิต 5 รุ่น</div>' + lineSvg(years.map(function (y) { return y - 1; }), trend, s.dot) + '</div></div>';
     }
 
@@ -308,17 +315,27 @@
   }
   function journey() {
     $('#top-tools').innerHTML = '';
-    var steps = [['ผู้สมัคร', 38420], ['ผ่านการคัดเลือก', 14960], ['ยืนยันสิทธิ์', 8730], ['รายงานตัว', 6512], ['คงอยู่ขึ้นปีที่ 2', 5794], ['สำเร็จการศึกษา', 4986], ['มีงานทำใน 1 ปี', 4338]];
+    var steps = [['ผู้สมัคร', 41150], ['ผ่านการคัดเลือก', 16020], ['ยืนยันสิทธิ์', 9348], ['รายงานตัว (นิสิตใหม่)', U.newStudents], ['คงอยู่ขึ้นปีที่ 2', 6205], ['สำเร็จการศึกษา', 5340], ['มีงานทำใน 1 ปี', Math.round(5340 * U.employment / 100)]];
+    var intake = [5120, 5385, 5290, 5730, 6105, 6480, U.newStudents], imax = U.newStudents;
     var top = Object.keys(PROV).map(function (k) { return PROV[k]; }).sort(function (a, b) { return b.n - a.n; })[0];
     $('#view').innerHTML = '<div class="pagehead"><div><h2>Student Journey</h2><p>เส้นทางของผู้เรียน ตั้งแต่ภูมิลำเนา การรับเข้า จนถึงการมีงานทำ · ปีการศึกษา ' + YEAR + '</p></div></div>'
       + '<div class="kpis"><div class="kpi hero"><div class="l">นิสิตปัจจุบัน</div><div class="v">' + fmt(TOTAL_STUDENTS) + '<small> คน</small></div><div class="s">จาก 77 จังหวัด และต่างชาติ</div></div>'
       + '<div class="kpi"><div class="l">มาจากภาคเหนือ</div><div class="v">' + (REGION.north.total / TOTAL_STUDENTS * 100).toFixed(1) + '%</div><div class="s">' + fmt(REGION.north.total) + ' คน</div></div>'
       + '<div class="kpi"><div class="l">จังหวัดที่มีนิสิตมากที่สุด</div><div class="v">' + esc(top.th) + '</div><div class="s">' + fmt(top.n) + ' คน</div></div>'
+      + '<div class="kpi"><div class="l">นิสิตใหม่ ปีการศึกษา ' + YEAR + '</div><div class="v">' + fmt(U.newStudents) + '<small> คน</small></div><div class="s">สูงที่สุดในรอบ 7 ปี</div></div>'
       + '<div class="kpi"><div class="l">นิสิตต่างชาติ</div><div class="v">' + D.foreign + '<small> คน</small></div><div class="s">ทุกระดับชั้นปี</div></div></div>'
       + '<section class="card"><div class="card-h"><h3>เส้นทางผู้เรียน · รุ่นรับเข้า</h3><span class="hint">% = สัดส่วนที่ไปต่อจากขั้นก่อนหน้า</span></div><div class="card-b"><div class="funnel">'
       + steps.map(function (s, i) { return '<div class="fstep"><div class="l">' + (i + 1) + '. ' + s[0] + '</div><div class="v">' + fmt(s[1]) + '</div><div class="c">' + (i ? (s[1] / steps[i - 1][1] * 100).toFixed(1) + '%' : 'คน') + '</div>' + track(s[1] / steps[0][1] * 100, i < 4 ? '#6149FE' : '#FD78D8') + '</div>'; }).join('')
       + '</div></div></section>'
-      + '<div class="row"><section class="card mapcard"><div class="card-h"><h3>ภูมิลำเนาของนิสิต</h3><span class="hint">กดป้ายภูมิภาคหรือจังหวัดบนแผนที่</span></div><div class="card-b" id="jmap"></div><p class="note">ขอบเขตจังหวัด: Natural Earth</p></section><div class="sidecards" id="jside"></div></div>';
+      + '<div class="row"><section class="card mapcard"><div class="card-h"><h3>ภูมิลำเนาของนิสิต</h3><span class="hint">กดป้ายภูมิภาคหรือจังหวัดบนแผนที่</span></div><div class="card-b" id="jmap"></div><p class="note">ขอบเขตจังหวัด: Natural Earth</p></section><div class="sidecards" id="jside"></div></div>'
+      + '<div class="row"><section class="card grow1"><div class="card-h"><h3>นิสิตใหม่ · 7 ปี</h3><span class="hint">ปีการศึกษา ' + (YEAR - 6) + '–' + YEAR + '</span></div><div class="card-b stack">'
+      + intake.map(function (n, i) { return '<div class="barrow"><span>' + (YEAR - 6 + i) + '</span>' + track(n / imax * 100, i === 6 ? '#FD78D8' : '#6149FE') + '<b class="num">' + fmt(n) + ' คน</b></div>'; }).join('') + '</div></section>'
+      + '<section class="card grow1"><div class="card-h"><h3>ระยะเวลาได้งานทำของบัณฑิต</h3><span class="hint">บัณฑิตปีการศึกษา ' + (YEAR - 1) + '</span></div><div class="card-b stack">'
+      + '<div class="statgrid">' + '<div class="stat"><div class="l">มีงานทำภายใน 1 ปี</div><div class="v">' + U.employment.toFixed(2) + '%</div></div><div class="stat"><div class="l">เงินเดือนเฉลี่ยของบัณฑิต</div><div class="v">' + U.salary.toLocaleString('en-US', { minimumFractionDigits: 2 }) + ' บ.</div></div></div>'
+      + U.time.map(function (t) { return '<div class="barrow"><span>' + t[0] + '</span>' + track(t[1] / 45 * 100, '#6149FE') + '<b class="num">' + t[1].toFixed(2) + '%</b></div>'; }).join('') + '</div></section></div>'
+      + '<section class="card"><div class="card-h"><h3>ผลการประเมินสมรรถนะ 5C ของบัณฑิต</h3><span class="hint">คะแนนเฉลี่ย ± ส่วนเบี่ยงเบนมาตรฐาน (เต็ม 5) · บัณฑิตปีการศึกษา ' + (YEAR - 1) + '</span></div><div class="card-b"><div class="row"><div class="grow3 stack">'
+      + U.c5.map(function (c) { return '<div class="barrow c5"><span><b>' + c[0] + '</b><br><span class="tiny muted">' + c[1] + '</span></span>' + track(c[2] / 5 * 100, c[4]) + '<b class="num">' + c[2].toFixed(2) + ' <span class="tiny muted">± ' + c[3].toFixed(2) + '</span></b></div>'; }).join('')
+      + '</div><div class="grow2 stack">' + U.scores.map(function (c) { return '<div class="stat"><div class="l">' + c[0] + '</div><div class="v">' + c[1].toFixed(2) + '<span class="small muted"> / 5</span></div>' + track(c[1] / 5 * 100, c[2]) + '</div>'; }).join('') + '</div></div></div></section>';
     jmap(); jside();
   }
   function jmap() {
