@@ -205,3 +205,18 @@ svg text{font-family:Prompt,Sarabun,sans-serif}
 .empty{padding:28px 20px;text-align:center;color:var(--muted)}
 @media (prefers-reduced-motion:reduce){.pp-draw,.pp-pop,.track i{animation:none!important}.pp-draw{stroke-dasharray:none}}
 @media (max-width:700px){.main{padding:16px}.matrix-wrap{padding:16px 12px 12px 40px}.deco{display:none}}
+.tip{position:fixed;z-index:50;min-width:220px;max-width:300px;padding:12px 14px;border-radius:14px;background:#1E1B3A;color:#fff;box-shadow:0 12px 28px -8px rgba(30,27,58,.55);pointer-events:none;font-size:12px;line-height:1.45}
+.tip[hidden]{display:none}
+.tip::after{content:"";position:absolute;left:var(--arrow,50%);width:10px;height:10px;background:#1E1B3A;transform:translateX(-50%) rotate(45deg)}
+.tip[data-side=top]::after{bottom:-5px}.tip[data-side=bottom]::after{top:-5px}
+.tip-k{display:flex;align-items:center;gap:6px;font-size:10px;font-weight:700;letter-spacing:.04em}
+.tip-k i{width:8px;height:8px;border-radius:99px;box-shadow:0 0 0 2px rgba(255,255,255,.25)}
+.tip-k em{margin-left:auto;font-style:normal;font-family:ui-monospace,Menlo,monospace;color:#B3A8FF}
+.tip-t{margin-top:4px;font-size:14px;font-weight:600}
+.tip-s{color:#C9C5E8;font-size:11px}
+.tip-g{display:flex;gap:6px;margin-top:10px}
+.tip-g div{flex:1;padding:6px 8px;border-radius:8px;background:rgba(255,255,255,.09)}
+.tip-g span{display:block;font-size:10px;color:#C9C5E8;white-space:nowrap}
+.tip-g b{font-size:14px}
+.tip-g b.up{color:#6EE7B7}.tip-g b.down{color:#FCA5A5}.tip-g b.warn{color:#FCD34D}
+.tip-f{margin-top:8px;font-size:10px;color:#B3A8FF}

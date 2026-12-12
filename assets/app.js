@@ -148,7 +148,7 @@
       + ql('sustain', 'left:10px;top:8px') + ql('lead', 'right:10px;top:8px;text-align:right') + ql('transform', 'left:10px;bottom:8px') + ql('grow', 'right:10px;bottom:8px;text-align:right')
       + list.map(function (p) {
         var size = Math.round(15 + Math.sqrt(p.students) * 0.55);
-        return '<a class="dot" href="' + link(p) + '" title="' + esc(p.name + ' · ผู้เรียน ' + fmt(p.students) + ' · คุณภาพ ' + p.quality + ' · เติบโต ' + sign(p.growth)) + '" style="left:' + ((p.growth - GMIN) / (GMAX - GMIN) * 100).toFixed(1) + '%;bottom:' + ((p.quality - 40) / 60 * 100).toFixed(1) + '%;width:' + size + 'px;height:' + size + 'px;background:' + SEG[p.seg].dot + '">' + p.rank + '</a>';
+        return '<a class="dot" href="' + link(p) + '" data-tip="p:' + p.code + '" aria-label="' + esc(p.name + ' ผู้เรียน ' + fmt(p.students) + ' คุณภาพ ' + p.quality + ' เติบโต ' + sign(p.growth)) + '" style="left:' + ((p.growth - GMIN) / (GMAX - GMIN) * 100).toFixed(1) + '%;bottom:' + ((p.quality - 40) / 60 * 100).toFixed(1) + '%;width:' + size + 'px;height:' + size + 'px;background:' + SEG[p.seg].dot + '">' + p.rank + '</a>';
       }).join('')
       + '<span class="axis-y" style="top:-8px">100</span><span class="axis-y" style="top:calc(' + ys + '% - 8px);font-weight:600;color:#404040">' + Q_SPLIT + '</span><span class="axis-y" style="bottom:-8px">40</span></div>'
       + '<div class="axis-x"><span class="neg">' + GMIN + '%</span><span>+' + G_SPLIT + '% (เกณฑ์)</span><span class="pos" style="font-weight:600">+' + GMAX + '%</span></div>'
@@ -343,7 +343,7 @@
     REGIONS.forEach(function (r) {
       var max = r.provinces[0].n;
       r.provinces.forEach(function (p) {
-        svg += '<path class="prov' + (p.en === state.prov ? ' sel' : '') + '" data-prov="' + esc(p.en) + '" d="' + MAP.paths[p.en] + '" fill="' + mixHex(r.color, (1 - p.n / max) * 0.5) + '"><title>' + esc(p.th) + ' ' + fmt(p.n) + ' คน</title></path>';
+        svg += '<path class="prov' + (p.en === state.prov ? ' sel' : '') + '" data-prov="' + esc(p.en) + '" d="' + MAP.paths[p.en] + '" fill="' + mixHex(r.color, (1 - p.n / max) * 0.5) + '" data-tip="v:' + esc(p.en) + '" aria-label="' + esc(p.th) + ' ' + fmt(p.n) + ' คน"></path>';
       });
     });
     REGIONS.forEach(function (r) {
@@ -368,6 +368,35 @@
     }
     $('#jside').innerHTML = html;
   }
+
+  /* ---------- tooltip ---------- */
+  var tip = document.createElement('div');
+  tip.className = 'tip'; tip.setAttribute('role', 'tooltip'); tip.hidden = true;
+  document.body.appendChild(tip);
+  function tipHtml(key) {
+    var id = key.slice(2), cell = function (l, v, cls) { return '<div><span>' + l + '</span><b class="num ' + (cls || '') + '">' + v + '</b></div>'; };
+    if (key[0] === 'p') {
+      var p = BY_CODE[id], g = SEG[p.seg];
+      return '<div class="tip-k" style="color:' + g.chip + '"><i style="background:' + g.dot + '"></i>' + g.en + ' · ' + g.th + '<em>#' + p.rank + '</em></div><div class="tip-t">' + esc(p.name) + '</div><div class="tip-s">' + esc(p.faculty) + '</div>'
+        + '<div class="tip-g">' + cell('ผู้เรียน', fmt(p.students)) + cell('ดัชนีคุณภาพ', p.quality, p.quality < Q_SPLIT ? 'warn' : '') + cell('เติบโต 3 ปี', sign(p.growth), p.growth >= G_SPLIT ? 'up' : p.growth < 0 ? 'down' : '') + '</div><div class="tip-f">กดเพื่อดูรายละเอียด</div>';
+    }
+    var v = PROV[id], r = REGION[v.region];
+    return '<div class="tip-k" style="color:#fff"><i style="background:' + r.color + '"></i>' + r.name + '</div><div class="tip-t">จังหวัด' + esc(v.th) + '</div>'
+      + '<div class="tip-g">' + cell('นิสิต', fmt(v.n) + ' คน') + cell('สัดส่วนในภาค', (v.n / r.total * 100).toFixed(1) + '%') + '</div><div class="tip-f">กดเพื่อดูโรงเรียน</div>';
+  }
+  function showTip(el) {
+    tip.innerHTML = tipHtml(el.dataset.tip); tip.hidden = false;
+    var b = el.getBoundingClientRect(), w = tip.offsetWidth, h = tip.offsetHeight, above = b.top - h - 12 >= 8;
+    tip.style.left = clamp(b.left + b.width / 2 - w / 2, 8, window.innerWidth - w - 8) + 'px';
+    tip.style.top = (above ? b.top - h - 10 : b.bottom + 10) + 'px';
+    tip.dataset.side = above ? 'top' : 'bottom';
+    tip.style.setProperty('--arrow', clamp(b.left + b.width / 2 - parseFloat(tip.style.left), 14, w - 14) + 'px');
+  }
+  var hideTip = function () { tip.hidden = true; };
+  ['mouseover', 'focusin'].forEach(function (ev) { document.addEventListener(ev, function (e) { var el = e.target.closest && e.target.closest('[data-tip]'); if (el) showTip(el); else hideTip(); }); });
+  ['mouseout', 'focusout'].forEach(function (ev) { document.addEventListener(ev, function (e) { if (e.target.closest && e.target.closest('[data-tip]')) hideTip(); }); });
+  window.addEventListener('scroll', hideTip, true);
+  window.addEventListener('hashchange', hideTip);
 
   /* ---------- routing and events ---------- */
   function route() {
